@@ -1,0 +1,4 @@
+spacing_mm: 1.0
+crop_size: 96
+intensity_percentiles: [1, 99]
+preprocessing_version: paper-1mm-roi96-v1

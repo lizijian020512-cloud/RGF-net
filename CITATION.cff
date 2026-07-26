@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the associated manuscript."
+title: "Voxel-Aligned Spatial Prior from Structured Clinical Report for Clinically Significant Prostate Cancer Segmentation on Biparametric MRI"
+type: software
+authors:
+  - family-names: Li
+    given-names: Zijian
+  - family-names: Arimura
+    given-names: Hidetaka
+  - family-names: Takayama
+    given-names: Yukihisa
+  - family-names: Lin
+    given-names: Qijing
+  - family-names: Kobayashi
+    given-names: Satoshi
+  - family-names: Matsumoto
+    given-names: Takashi
+  - family-names: Shiota
+    given-names: Masaki
+  - family-names: Eto
+    given-names: Masatoshi
+  - family-names: Oda
+    given-names: Yoshinao
+  - family-names: Ishigami
+    given-names: Kousei
+version: 0.1.0
+date-released: 2026-07-24

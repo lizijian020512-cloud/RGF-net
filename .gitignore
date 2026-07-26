@@ -1,0 +1,30 @@
+.worktrees/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pth
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local project artifacts
+/data/
+/weights/
+/outputs/
+/checkpoints/
+/logs/
+*.pt
+*.ckpt
+*.log
+*.nii
+*.nii.gz
+*.dcm
+*.mha
+*.mhd
+*.nrrd
+*.yaml.local
+*.yml.local
+local*.yaml
