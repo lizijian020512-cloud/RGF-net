@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "voxtell-report-preparation"
-version = "0.1.0"
-description = "Structured report preparation for prostate MRI research"
+version = "0.2.0"
+description = "Report-guided csPCa segmentation on biparametric prostate MRI"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "nibabel==5.4.2",
@@ -15,6 +15,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+train = [
+    "dynamic-network-architectures==0.4.1",
+    "torch==2.9.1",
+]
+localizer = [
+    "transformers==4.57.1",
+]
 dev = [
     "mypy==1.15.0",
     "pytest==9.0.3",
@@ -45,5 +52,11 @@ warn_unused_ignores = true
 no_implicit_optional = true
 
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*"]
+module = [
+    "dynamic_network_architectures.*",
+    "scipy",
+    "scipy.*",
+    "transformers",
+    "voxtell.*",
+]
 ignore_missing_imports = true

@@ -10,7 +10,7 @@ def test_package_version_and_yaml_loading(tmp_path) -> None:
     config_path = tmp_path / "config.yaml"
     config_path.write_text("seed: 17\n", encoding="utf-8")
 
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
     assert load_yaml(str(config_path)) == {"seed": 17}
 
 

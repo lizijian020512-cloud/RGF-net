@@ -101,3 +101,27 @@ def test_prepare_reports_hides_manifest_path_from_subprocess_error(tmp_path: Pat
     assert "Traceback" not in result.stderr
     assert str(manifest) not in result.stderr
     assert str(repository) not in result.stderr
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "finetune_localizer.py",
+        "export_similarity_maps.py",
+        "train_rgfnet.py",
+        "evaluate_rgfnet.py",
+        "evaluate_localizer.py",
+    ],
+)
+def test_training_scripts_expose_a_config_option(script: str) -> None:
+    pytest.importorskip("torch")
+    repository = Path(__file__).resolve().parents[2]
+    result = subprocess.run(
+        [sys.executable, f"scripts/{script}", "--help"],
+        cwd=repository,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "--config" in result.stdout

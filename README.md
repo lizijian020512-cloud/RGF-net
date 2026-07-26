@@ -1,14 +1,20 @@
-# Structured Report Preparation for VoxTell
+# Report-Guided csPCa Segmentation on Biparametric MRI
 
-This repository contains the manuscript-aligned pipeline that validates de-identified prostate
-MRI manifests, preprocesses images, perturbs lesion annotations, and produces structured
-reports. It contains no patient data or prepared outputs.
+This repository contains the manuscript-aligned pipeline for RGF-Net: it validates de-identified
+prostate MRI manifests, preprocesses images, perturbs lesion annotations, produces structured
+reports, fine-tunes VoxTell as a report-conditioned localizer, and trains and evaluates the
+report-guided segmentation network. It contains no patient data, trained weights, or prepared
+outputs.
 
 ## Installation
 
 ```bash
 python -m pip install .
 ```
+
+The report-preparation stage needs nothing further. Training and evaluation additionally need the
+optional `train` extra; the localizer stage needs the `localizer` extra as well, together with
+separately obtained VoxTell weights and a text encoder.
 
 ## Usage
 
@@ -19,6 +25,21 @@ Create a private manifest from the header-only template, set local relative path
 python scripts/prepare_reports.py --config configs/report_generation.yaml
 ```
 
+Every later stage reads the published generation that this command produces:
+
+```bash
+python scripts/finetune_localizer.py --config configs/localizer_finetune.yaml
+python scripts/export_similarity_maps.py --config configs/localizer_finetune.yaml \
+    --checkpoint outputs/localizer/localizer_best.pt --similarity-dir outputs/similarity
+python scripts/train_rgfnet.py --config configs/rgfnet.yaml
+python scripts/evaluate_rgfnet.py --config configs/rgfnet.yaml --results-dir outputs/results
+```
+
+`configs/baseline.yaml`, `configs/rgfm.yaml`, and `configs/report.yaml` run the three ablations
+of the same architecture. See [`docs/reproduction.md`](docs/reproduction.md) for the full
+sequence and [`docs/code_manuscript_checklist.md`](docs/code_manuscript_checklist.md) for the
+mapping to manuscript sections.
+
 ## Data sources
 
 Data are not redistributed. Refer to
@@ -27,10 +48,10 @@ and [PI-CAI public data](https://pi-cai.grand-challenge.org/DATA/) under their r
 terms. KU is an institutional, restricted cohort; it is not provided here and has no public download
 entry.
 
-VoxTell fine-tuning code, trained weights or checkpoints, and inference export are intentionally
-not distributed. For downstream model use, see the official
+Pretrained VoxTell weights, text-encoder weights, and our trained checkpoints are not
+distributed here. Obtain the backbone from the official
 [VoxTell](https://github.com/MIC-DKFZ/VoxTell) repository. This link does not guarantee API compatibility
-with the authors' private pipeline.
+with the version used by the authors.
 
 ## Citation
 

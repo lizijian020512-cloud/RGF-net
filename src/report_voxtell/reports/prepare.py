@@ -39,7 +39,7 @@ from report_voxtell.targets import PerturbationConfig, PerturbationProvenance, p
 
 _T = TypeVar("_T")
 _SEED_ALGORITHM = "sha256_utf8_global_seed_colon_case_key_first_8_bytes_big_endian_uint64"
-_GENERATION_SCHEMA_VERSION = 2
+_GENERATION_SCHEMA_VERSION = 3
 _OWNER = "report_voxtell_prepare"
 _STAGE_OWNER_FILENAME = ".owner.json"
 _STAGE_NAME = re.compile(r"\.stage-[0-9a-f]{32}\Z")
@@ -330,6 +330,7 @@ def _write_npz(
     *,
     mri: np.ndarray,
     zonal: np.ndarray,
+    lesion: np.ndarray,
     coarse_target: np.ndarray,
     affine: np.ndarray,
 ) -> None:
@@ -340,6 +341,7 @@ def _write_npz(
             handle,
             mri=np.asarray(mri, dtype=np.float32),
             zonal=np.asarray(zonal),
+            lesion=np.asarray(lesion, dtype=np.uint8),
             coarse_target=np.asarray(coarse_target, dtype=np.uint8),
             support=support,
             affine=np.asarray(affine, dtype=np.float64),
@@ -703,6 +705,7 @@ def prepare_manifest(
                     case_directory / "prepared.npz",
                     mri=prepared.mri,
                     zonal=prepared.zonal,
+                    lesion=prepared.lesion,
                     coarse_target=coarse_target,
                     affine=prepared.affine,
                 )

@@ -53,27 +53,6 @@ PRIVATE_TEXT = (
     "Patient" + "Name",
     "Patient" + "ID",
     "Medical" + "Record" + "Number",
-    "RG" + "F-Net",
-    "RG" + "FM",
-)
-OUT_OF_SCOPE_PATH_PARTS = {
-    "train" + "ing",
-    "mo" + "dels",
-    "infer" + "ence",
-}
-OUT_OF_SCOPE_FILENAMES = {
-    "train_" + "voxtell.py",
-    "export_" + "heatmaps.py",
-    "voxtell_" + "finetune.yaml",
-    "infer" + "ence.yaml",
-}
-OUT_OF_SCOPE_PYTHON_TEXT = (
-    "report_voxtell." + "training",
-    "report_voxtell." + "models",
-    "report_voxtell." + "inference",
-    "import " + "torch",
-    "from " + "torch",
-    "check" + "point_path",
 )
 FORBIDDEN_ARTIFACT_SUFFIXES = (
     ".safetensors",
@@ -107,6 +86,17 @@ FORBIDDEN_ARTIFACT_DIRECTORIES = {
     "predictions",
     "heatmaps",
 }
+PACKAGE_SUBPACKAGES = frozenset(
+    {
+        "data",
+        "preprocessing",
+        "reports",
+        "targets",
+        "localization",
+        "segmentation",
+        "evaluation",
+    }
+)
 MAX_PUBLIC_FILE_BYTES = 1024 * 1024
 
 
@@ -149,6 +139,11 @@ def _is_approved_public_path(relative: Path) -> bool:
         return len(parts) == 2 and relative.name in {
             "preprocessing.yaml",
             "report_generation.yaml",
+            "localizer_finetune.yaml",
+            "baseline.yaml",
+            "rgfm.yaml",
+            "report.yaml",
+            "rgfnet.yaml",
         }
     if parts[0] == "docs":
         return len(parts) == 2 and relative.name in {
@@ -158,34 +153,34 @@ def _is_approved_public_path(relative: Path) -> bool:
     if parts[0] == "examples":
         return parts == ("examples", "manifest.example.csv")
     if parts[0] == "scripts":
-        return parts == ("scripts", "prepare_reports.py")
+        return len(parts) == 2 and relative.name in {
+            "prepare_reports.py",
+            "finetune_localizer.py",
+            "export_similarity_maps.py",
+            "train_rgfnet.py",
+            "evaluate_rgfnet.py",
+            "evaluate_localizer.py",
+        }
     if parts[:2] == ("src", "report_voxtell"):
         if len(parts) == 3:
-            return relative.name in {"__init__.py", "config.py", "constants.py"}
-        return (
-            len(parts) == 4
-            and parts[2]
-            in {
-                "data",
-                "preprocessing",
-                "reports",
-                "targets",
+            return relative.name in {
+                "__init__.py",
+                "config.py",
+                "constants.py",
+                "generation.py",
             }
-            and relative.suffix == ".py"
-        )
+        return len(parts) == 4 and parts[2] in PACKAGE_SUBPACKAGES and relative.suffix == ".py"
     if parts[0] == "tests":
         if len(parts) == 2:
-            return relative.name in {"test_package.py", "test_public_repository.py"}
+            return relative.name in {
+                "conftest.py",
+                "test_package.py",
+                "test_public_repository.py",
+                "test_generation.py",
+            }
         return (
             len(parts) == 3
-            and parts[1]
-            in {
-                "data",
-                "preprocessing",
-                "reports",
-                "scripts",
-                "targets",
-            }
+            and parts[1] in (PACKAGE_SUBPACKAGES | {"scripts"})
             and relative.suffix == ".py"
         )
     return False
@@ -198,8 +193,6 @@ def _boundary_offenders(tracked: Sequence[Path], *, root: Path) -> tuple[str, ..
         if (
             relative.is_absolute()
             or ".." in relative.parts
-            or any(part in OUT_OF_SCOPE_PATH_PARTS for part in relative.parts)
-            or relative.name in OUT_OF_SCOPE_FILENAMES
             or any(part in FORBIDDEN_ARTIFACT_DIRECTORIES for part in relative.parts[:-1])
             or name.endswith(FORBIDDEN_ARTIFACT_SUFFIXES)
             or relative.name == "LICENSE"
@@ -219,45 +212,42 @@ def _boundary_offenders(tracked: Sequence[Path], *, root: Path) -> tuple[str, ..
         except (OSError, UnicodeError, ValueError):
             offenders.append(name)
             continue
-        if any(token in content for token in PRIVATE_TEXT) or (
-            relative.suffix == ".py" and any(token in content for token in OUT_OF_SCOPE_PYTHON_TEXT)
-        ):
+        if any(token in content for token in PRIVATE_TEXT):
             offenders.append(name)
     return tuple(offenders)
 
 
-def test_boundary_helper_rejects_out_of_scope_code_and_artifacts(tmp_path: Path) -> None:
+def test_boundary_helper_rejects_weights_data_and_unlisted_files(tmp_path: Path) -> None:
     tracked = (
-        Path("src/report_voxtell") / ("train" + "ing") / "engine.py",
-        Path("src/report_voxtell") / ("mo" + "dels") / "provider.py",
-        Path("src/report_voxtell") / ("infer" + "ence") / "exporter.py",
-        Path("scripts") / ("train_" + "voxtell.py"),
-        Path("scripts") / ("export_" + "heatmaps.py"),
-        Path("configs") / ("voxtell_" + "finetune.yaml"),
+        Path("outputs") / "prepared" / "reports.csv",
+        Path("src/report_voxtell/segmentation/checkpoints") / "inner0.pt",
         Path("state.ckpt"),
         Path("case.nii.gz"),
+        Path("prior.npy"),
         Path("data.zip"),
+        Path("scripts") / "scratch.py",
+        Path("src/report_voxtell") / "sandbox.py",
     )
 
     assert set(_boundary_offenders(tracked, root=tmp_path)) == {path.as_posix() for path in tracked}
 
 
-def test_boundary_helper_allows_documented_exclusions_but_rejects_python_implementation(
+def test_boundary_helper_accepts_training_code_but_rejects_private_text(
     tmp_path: Path,
 ) -> None:
-    readme = tmp_path / "README.md"
-    readme.write_text(
-        "Fine-tuning, checkpoints, and inference export are not distributed.\n",
-        encoding="utf-8",
-    )
-    source = tmp_path / "src" / "report_voxtell" / "config.py"
+    source = tmp_path / "src" / "report_voxtell" / "segmentation" / "network.py"
     source.parent.mkdir(parents=True)
     source.write_text("import " + "torch\n", encoding="utf-8")
+    leaking = tmp_path / "src" / "report_voxtell" / "segmentation" / "training.py"
+    leaking.write_text('root = "/' + "home/" + 'Lee"\n', encoding="utf-8")
 
-    assert _boundary_offenders((Path("README.md"),), root=tmp_path) == ()
-    assert _boundary_offenders((Path("src/report_voxtell/config.py"),), root=tmp_path) == (
-        "src/report_voxtell/config.py",
+    assert (
+        _boundary_offenders((Path("src/report_voxtell/segmentation/network.py"),), root=tmp_path)
+        == ()
     )
+    assert _boundary_offenders(
+        (Path("src/report_voxtell/segmentation/training.py"),), root=tmp_path
+    ) == ("src/report_voxtell/segmentation/training.py",)
 
 
 def test_tracked_paths_uses_explicit_git_executable_as_one_argument(
@@ -294,15 +284,14 @@ def test_readme_describes_the_public_boundary_and_official_sources_concisely() -
     assert BIOPSY_LINK in readme
     assert PICAI_LINK in readme
     assert "KU" in readme and "no public download" in readme
-    assert "fine-tuning code" in readme
-    assert "checkpoints" in readme
-    assert "inference export" in readme
+    assert "no patient data, trained weights, or prepared" in readme
+    assert "are not\ndistributed here" in readme
     assert "does not guarantee API compatibility" in readme
     assert "All rights reserved." in readme
-    assert len(readme.splitlines()) <= 65
+    assert len(readme.splitlines()) <= 80
 
 
-def test_package_metadata_has_only_report_preparation_dependencies() -> None:
+def test_package_metadata_keeps_deep_learning_dependencies_optional() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
 
     assert project["name"] == "voxtell-report-preparation"
@@ -312,7 +301,12 @@ def test_package_metadata_has_only_report_preparation_dependencies() -> None:
         "PyYAML==6.0.3",
         "scipy==1.17.1",
     ]
-    assert set(project["optional-dependencies"]) == {"dev"}
+    assert set(project["optional-dependencies"]) == {"dev", "localizer", "train"}
+    assert project["optional-dependencies"]["train"] == [
+        "dynamic-network-architectures==0.4.1",
+        "torch==2.9.1",
+    ]
+    assert project["optional-dependencies"]["localizer"] == ["transformers==4.57.1"]
     assert project["optional-dependencies"]["dev"] == [
         "mypy==1.15.0",
         "pytest==9.0.3",
@@ -326,7 +320,7 @@ def test_citation_matches_the_manuscript_byline_and_release_contract() -> None:
 
     assert citation["cff-version"] == "1.2.0"
     assert citation["type"] == "software"
-    assert citation["version"] == "0.1.0"
+    assert citation["version"] == "0.2.0"
     assert (
         tuple((author["family-names"], author["given-names"]) for author in citation["authors"])
         == EXPECTED_AUTHORS
@@ -359,7 +353,7 @@ def test_tracked_public_boundary_contains_no_private_or_out_of_scope_material() 
 
 def test_public_branch_has_one_root_commit() -> None:
     result = subprocess.run(
-        [_git_executable(), "rev-list", "--count", "HEAD"],
+        [_git_executable(), "rev-list", "--max-parents=0", "--count", "HEAD"],
         cwd=ROOT,
         check=True,
         capture_output=True,

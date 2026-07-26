@@ -101,14 +101,14 @@ def test_prepare_manifest_writes_deidentified_arrays_reports_and_provenance(
     metadata = json.loads(
         (resolve_current_generation(output) / "metadata.json").read_text(encoding="utf-8")
     )
-    assert metadata["schema_version"] == 2
+    assert metadata["schema_version"] == 3
     with (output / "reports.csv").open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
         assert tuple(rows[0]) == ("case_key", "cohort", "report_text")
     assert rows[0]["case_key"] == "synthetic-case"
     assert "Grade Group 2" in rows[0]["report_text"]
     with np.load(output / "cases" / expected_hash / "prepared.npz", allow_pickle=False) as values:
-        assert set(values.files) == {"mri", "zonal", "coarse_target", "support", "affine"}
+        assert set(values.files) == {"mri", "zonal", "lesion", "coarse_target", "support", "affine"}
         assert values["mri"].shape == (3, 96, 96, 96)
         assert values["coarse_target"].dtype == np.uint8
         assert values["support"].dtype == np.uint8
@@ -135,6 +135,7 @@ def test_write_npz_expands_support_to_include_coarse_target(tmp_path: Path) -> N
         target,
         mri=np.zeros((3, 4, 4, 4), dtype=np.float32),
         zonal=zonal,
+        lesion=coarse_target,
         coarse_target=coarse_target,
         affine=np.eye(4),
     )
@@ -441,7 +442,7 @@ def test_prepare_manifest_reclaims_only_owned_crashed_stages(tmp_path: Path) -> 
     owned = generations / f".stage-{'a' * 32}"
     owned.mkdir(parents=True)
     (owned / ".owner.json").write_text(
-        '{"owner":"report_voxtell_prepare","schema_version":2}', encoding="utf-8"
+        '{"owner":"report_voxtell_prepare","schema_version":3}', encoding="utf-8"
     )
     unowned = generations / f".stage-{'b' * 32}"
     unowned.mkdir()
@@ -513,7 +514,7 @@ def test_failed_stage_cleanup_is_conservative_and_does_not_break_publication(
     owned = output / "generations" / f".stage-{'d' * 32}"
     owned.mkdir(parents=True)
     (owned / ".owner.json").write_text(
-        '{"owner":"report_voxtell_prepare","schema_version":2}', encoding="utf-8"
+        '{"owner":"report_voxtell_prepare","schema_version":3}', encoding="utf-8"
     )
     original_rmtree = prepare_module.shutil.rmtree
 
@@ -675,6 +676,7 @@ def test_failed_atomic_replacement_keeps_existing_complete_output_and_cleans_tem
                 target,
                 mri=np.zeros((3, 2, 2, 2)),
                 zonal=np.ones((2, 2, 2)),
+                lesion=np.ones((2, 2, 2)),
                 coarse_target=np.ones((2, 2, 2)),
                 affine=np.eye(4),
             )
