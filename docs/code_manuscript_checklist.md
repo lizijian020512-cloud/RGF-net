@@ -12,12 +12,12 @@
 | §3.5 uses 1-mm isotropic data and a zero-padded 96³ prostate-centred crop for every channel. | `preprocessing/volume.py`, `reports/prepare.py`, `segmentation/dataset.py` | `preprocessing/test_volume.py`, `segmentation/test_dataset.py` |
 | §3.5 applies geometric augmentation to all channels and intensity augmentation only to the MR sequences. | `segmentation/dataset.py` | `segmentation/test_dataset.py` |
 | §3.5 optimises BCE plus soft Dice with AdamW, warm-up into cosine decay, and bfloat16 mixed precision. | `segmentation/losses.py`, `segmentation/training.py` | `segmentation/test_segmentation_losses.py`, `segmentation/test_training.py` |
-| §3.5 uses nested five-fold cross-validation and ensembles inner checkpoints by averaging probabilities at a 0.5 threshold. | `segmentation/nested_cv.py` | `segmentation/test_nested_cv.py`, `segmentation/test_training.py` |
-| §4 reports DSC, IoU, Recall, HD, and HD95. | `evaluation/metrics.py` | `evaluation/test_metrics.py` |
-| §4 counts a hit per matched reference lesion and reports unmatched predictions as FP/case. | `evaluation/metrics.py`, `evaluation/report.py` | `evaluation/test_metrics.py`, `evaluation/test_report.py` |
-| §4.2 reports Loc@5 mm and Loc@10 mm from the global similarity-map peak. | `evaluation/metrics.py` | `evaluation/test_metrics.py` |
+| §3.5 uses five-fold cross-validation and ensembles checkpoints by averaging probabilities at a 0.5 threshold. | `segmentation/folds.py`, `segmentation/inference.py` | `segmentation/test_folds.py`, `segmentation/test_inference.py` |
 
-Out of scope are patient data, prepared artifacts, trained checkpoints, third-party model
-weights, published performance tables, figures, and clinical conclusions. Running these stages
-reproduces the method, not the manuscript's numbers, which depend on cohorts this repository
-cannot distribute.
+This mapping covers the method up to trained models and their predicted masks. Evaluation is
+deliberately out of scope: the repository ships no metric, statistics, or figure code, so §4 of
+the manuscript has no counterpart here and its reported numbers cannot be produced from it.
+
+Also out of scope are patient data, prepared artifacts, trained checkpoints, and third-party
+model weights. Running these stages reproduces the method, not the manuscript's results, which
+depend on cohorts this repository cannot distribute.

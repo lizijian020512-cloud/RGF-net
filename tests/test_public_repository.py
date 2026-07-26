@@ -94,7 +94,6 @@ PACKAGE_SUBPACKAGES = frozenset(
         "targets",
         "localization",
         "segmentation",
-        "evaluation",
     }
 )
 MAX_PUBLIC_FILE_BYTES = 1024 * 1024
@@ -158,8 +157,7 @@ def _is_approved_public_path(relative: Path) -> bool:
             "finetune_localizer.py",
             "export_similarity_maps.py",
             "train_rgfnet.py",
-            "evaluate_rgfnet.py",
-            "evaluate_localizer.py",
+            "predict_rgfnet.py",
         }
     if parts[:2] == ("src", "report_voxtell"):
         if len(parts) == 3:

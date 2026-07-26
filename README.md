@@ -2,9 +2,9 @@
 
 This repository contains the manuscript-aligned pipeline for RGF-Net: it validates de-identified
 prostate MRI manifests, preprocesses images, perturbs lesion annotations, produces structured
-reports, fine-tunes VoxTell as a report-conditioned localizer, and trains and evaluates the
-report-guided segmentation network. It contains no patient data, trained weights, or prepared
-outputs.
+reports, fine-tunes VoxTell as a report-conditioned localizer, and trains the report-guided
+segmentation network. It contains no patient data, trained weights, or prepared outputs, and no
+evaluation or metric code.
 
 ## Installation
 
@@ -12,7 +12,7 @@ outputs.
 python -m pip install .
 ```
 
-The report-preparation stage needs nothing further. Training and evaluation additionally need the
+The report-preparation stage needs nothing further. Training and inference additionally need the
 optional `train` extra; the localizer stage needs the `localizer` extra as well, together with
 separately obtained VoxTell weights and a text encoder.
 
@@ -32,7 +32,7 @@ python scripts/finetune_localizer.py --config configs/localizer_finetune.yaml
 python scripts/export_similarity_maps.py --config configs/localizer_finetune.yaml \
     --checkpoint outputs/localizer/localizer_best.pt --similarity-dir outputs/similarity
 python scripts/train_rgfnet.py --config configs/rgfnet.yaml
-python scripts/evaluate_rgfnet.py --config configs/rgfnet.yaml --results-dir outputs/results
+python scripts/predict_rgfnet.py --config configs/rgfnet.yaml --output-dir outputs/masks
 ```
 
 `configs/baseline.yaml`, `configs/rgfm.yaml`, and `configs/report.yaml` run the three ablations

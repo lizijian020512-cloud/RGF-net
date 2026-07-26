@@ -9,7 +9,6 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("dynamic_network_architectures")
 
 from report_voxtell.generation import PreparedGeneration  # noqa: E402
-from report_voxtell.segmentation.nested_cv import ensemble_predict, save_predictions  # noqa: E402
 from report_voxtell.segmentation.training import (  # noqa: E402
     SegmentationConfig,
     build_scheduler,
@@ -121,48 +120,3 @@ def test_loading_a_checkpoint_of_another_variant_is_rejected(
     other = _config(tmp_path, similarity_dir, variant="report")
     with pytest.raises(ValueError, match="does not match"):
         load_model(checkpoint, other, torch.device("cpu"))
-
-
-def test_ensemble_averages_probabilities_over_models(
-    tmp_path: Path, prepared_generation: PreparedGeneration, similarity_dir: Path
-) -> None:
-    config = _config(tmp_path, similarity_dir)
-    device = torch.device("cpu")
-    hashes = prepared_generation.cohort_hashes("picai")[:2]
-    models = [config.build_model().eval() for _ in range(2)]
-
-    predictions = ensemble_predict(models, prepared_generation, hashes, config, device)
-    single = ensemble_predict(models[:1], prepared_generation, hashes, config, device)
-
-    assert set(predictions) == set(hashes)
-    for case_hash in hashes:
-        probability, reference = predictions[case_hash]
-        assert probability.shape == (96, 96, 96)
-        assert reference.shape == (96, 96, 96)
-        assert probability.min() >= 0.0 and probability.max() <= 1.0
-        assert not np.allclose(probability, single[case_hash][0])
-
-
-def test_ensemble_requires_at_least_one_model(
-    tmp_path: Path, prepared_generation: PreparedGeneration, similarity_dir: Path
-) -> None:
-    config = _config(tmp_path, similarity_dir)
-
-    with pytest.raises(ValueError):
-        ensemble_predict(
-            [],
-            prepared_generation,
-            prepared_generation.case_hashes[:1],
-            config,
-            torch.device("cpu"),
-        )
-
-
-def test_saved_predictions_are_thresholded_at_one_half(tmp_path: Path) -> None:
-    probability = np.linspace(0.0, 1.0, 8, dtype=np.float32).reshape(2, 2, 2)
-    reference = np.zeros((2, 2, 2), dtype=np.float32)
-
-    save_predictions({"case": (probability, reference)}, tmp_path / "maps")
-
-    segmentation = np.load(tmp_path / "maps" / "case" / "segmentation.npy")
-    np.testing.assert_array_equal(segmentation, (probability > 0.5).astype(np.uint8))

@@ -109,8 +109,7 @@ def test_prepare_reports_hides_manifest_path_from_subprocess_error(tmp_path: Pat
         "finetune_localizer.py",
         "export_similarity_maps.py",
         "train_rgfnet.py",
-        "evaluate_rgfnet.py",
-        "evaluate_localizer.py",
+        "predict_rgfnet.py",
     ],
 )
 def test_training_scripts_expose_a_config_option(script: str) -> None:

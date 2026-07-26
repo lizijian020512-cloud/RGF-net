@@ -1,9 +1,9 @@
 # Reproduction
 
 This repository reproduces the manuscript pipeline from structured report preparation through
-localizer fine-tuning, segmentation training, and evaluation. It requires Linux/POSIX, Python
+localizer fine-tuning, segmentation training, and inference. It requires Linux/POSIX, Python
 3.12, and separately obtained, de-identified local inputs. It does not download or redistribute
-data or weights.
+data or weights, and it contains no evaluation or metric code.
 
 ## Data and manifest
 
@@ -22,8 +22,8 @@ Keep all case files and private manifests outside version control. Start with th
 The three image channels, zonal mask, and primary lesion mask are required. Additional lesion
 masks are separated by `|`; urethra and clinical values other than Grade Group may be empty.
 Use de-identified case keys and paths relative to the manifest directory. The `cohort` column
-drives every later stage: `prostate_mri_us_biopsy` trains the localizer, `picai` trains and
-internally tests the segmentation network, and `ku` is the external test cohort.
+drives every later stage: `prostate_mri_us_biopsy` trains the localizer, `picai` trains the
+segmentation network, and `ku` is the held-out institutional cohort.
 
 ## Stage 1 — Prepare
 
@@ -68,23 +68,25 @@ python scripts/export_similarity_maps.py --config <localizer-config.yaml> \
 ```
 
 One `float32` map per case is written on the same 1-mm, 96³ crop as the prepared arrays, so it
-needs no further resampling. `scripts/evaluate_localizer.py` reports the stand-alone metrics and
-the Loc@5 mm and Loc@10 mm peak-localization rates for these maps.
+needs no further resampling.
 
-## Stage 3 — Segmentation training and evaluation
+## Stage 3 — Segmentation training and inference
 
 ```bash
 python scripts/train_rgfnet.py --config configs/rgfnet.yaml
-python scripts/evaluate_rgfnet.py --config configs/rgfnet.yaml --results-dir outputs/results
+python scripts/predict_rgfnet.py --config configs/rgfnet.yaml --output-dir outputs/masks
 ```
 
-Training runs nested five-fold cross-validation: each outer fold holds out one fifth of the
-PI-CAI cohort, and the remaining pool is split into five inner folds used only for checkpoint
-selection. All 25 models are trained in sequence by default; passing both `--outer-fold` and
-`--inner-fold` trains exactly one, so the folds can be spread across GPUs or jobs and evaluated
-together afterwards. Evaluation ensembles the five inner checkpoints of each outer fold by
-averaging voxel probabilities and thresholding at 0.5, then ensembles all trained models over
-the external cohort.
+Training runs five-fold cross-validation over the PI-CAI cohort: each fold trains one model and
+selects its checkpoint on that fold's held-out cases. All five are trained in sequence by
+default; passing `--fold` trains exactly one, so the folds can be spread across GPUs or jobs.
+
+Inference averages the voxel probabilities of every checkpoint in the run directory and
+thresholds at 0.5, writing `probability.npy` and `segmentation.npy` per case. `--cohort` selects
+which prepared cohort to segment and `--checkpoint` restricts the ensemble to specific models.
+
+Scoring the resulting masks is left to you; this repository deliberately ships no metric code,
+so the manuscript's reported numbers cannot be produced from it.
 
 The three ablations run the same commands against `configs/baseline.yaml`, `configs/rgfm.yaml`,
 and `configs/report.yaml`. The similarity channel is zeroed rather than removed in the no-report

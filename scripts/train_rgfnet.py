@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Train RGF-Net, or one of its ablation variants, by nested five-fold CV.
+"""Train RGF-Net, or one of its ablation variants, by five-fold cross-validation.
 
-Without ``--outer-fold``/``--inner-fold`` every one of the 25 models is trained
-in sequence. Passing both trains exactly one model, so the folds can be spread
-across several GPUs or jobs and later evaluated together.
+Without ``--fold`` every fold is trained in sequence. Passing ``--fold`` trains
+exactly one model, so the folds can be spread across several GPUs or jobs.
 """
 
 from __future__ import annotations
@@ -20,20 +19,16 @@ import torch
 
 from report_voxtell.config import load_yaml, require_keys
 from report_voxtell.generation import open_generation
-from report_voxtell.segmentation.nested_cv import fold_seed, nested_folds
+from report_voxtell.segmentation.folds import fold_seed, make_folds
 from report_voxtell.segmentation.training import SegmentationConfig, train_fold
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True, help="YAML configuration file")
-    parser.add_argument("--outer-fold", type=int, help="Outer fold index (0-4)")
-    parser.add_argument("--inner-fold", type=int, help="Inner fold index (0-4)")
+    parser.add_argument("--fold", type=int, help="Train only this fold (0-4)")
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     arguments = parser.parse_args()
-
-    if (arguments.outer_fold is None) != (arguments.inner_fold is None):
-        parser.error("--outer-fold and --inner-fold must be given together")
 
     raw_config = load_yaml(arguments.config)
     require_keys(raw_config, "prepared_dir", "output_dir")
@@ -44,46 +39,37 @@ def main() -> None:
     cohort_hashes = generation.cohort_hashes(config.cohort)
     if not cohort_hashes:
         raise SystemExit(f"prepared generation has no {config.cohort} cases")
-    folds = nested_folds(cohort_hashes, seed=config.seed)
+    folds = make_folds(cohort_hashes, seed=config.seed)
 
-    if arguments.outer_fold is None:
-        requested = [
-            (outer_index, inner_index)
-            for outer_index in range(len(folds))
-            for inner_index in range(len(folds[outer_index][1]))
-        ]
+    if arguments.fold is None:
+        requested = list(range(len(folds)))
+    elif 0 <= arguments.fold < len(folds):
+        requested = [arguments.fold]
     else:
-        requested = [(arguments.outer_fold, arguments.inner_fold)]
+        parser.error(f"--fold must be in 0..{len(folds) - 1}")
 
     output_root = Path(config.output_dir)
-    for outer_index, inner_index in requested:
-        outer, inner_folds = folds[outer_index]
-        inner = inner_folds[inner_index]
-        seed = fold_seed(config.seed, outer_index, inner_index)
+    output_root.mkdir(parents=True, exist_ok=True)
+    for index in requested:
+        fold = folds[index]
+        seed = fold_seed(config.seed, index)
         torch.manual_seed(seed)
         np.random.seed(seed)
 
-        outer_dir = output_root / f"outer{outer_index}"
-        outer_dir.mkdir(parents=True, exist_ok=True)
-        (outer_dir / "test_case_hashes.json").write_text(
-            json.dumps(list(outer.held_out), indent=2), encoding="utf-8"
-        )
-
         print(
-            f"variant={config.variant} outer={outer_index} inner={inner_index} "
-            f"train={len(inner.train)} validation={len(inner.held_out)} "
-            f"test={len(outer.held_out)}",
+            f"variant={config.variant} fold={index} "
+            f"train={len(fold.train)} validation={len(fold.held_out)}",
             flush=True,
         )
         summary = train_fold(
             generation,
-            inner.train,
-            inner.held_out,
+            fold.train,
+            fold.held_out,
             config,
             device,
-            outer_dir / f"inner{inner_index}.pt",
+            output_root / f"fold{index}.pt",
         )
-        (outer_dir / f"inner{inner_index}_summary.json").write_text(
+        (output_root / f"fold{index}_summary.json").write_text(
             json.dumps(summary, indent=2), encoding="utf-8"
         )
 
