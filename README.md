@@ -1,10 +1,12 @@
 # Report-Guided csPCa Segmentation on Biparametric MRI
 
-This repository contains the manuscript-aligned pipeline for RGF-Net: it validates de-identified
+This repository contains code for RGF-Net: it validates de-identified
 prostate MRI manifests, preprocesses images, perturbs lesion annotations, produces structured
 reports, fine-tunes VoxTell as a report-conditioned localizer, and trains the report-guided
 segmentation network. It contains no patient data, trained weights, or prepared outputs, and no
 evaluation or metric code.
+
+**The complete code is coming soon.**
 
 ## Installation
 

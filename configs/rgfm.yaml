@@ -1,4 +1,4 @@
-# Ablation: RGFM with the similarity channel zeroed (Table 2, "+RGFM").
+# Ablation: RGFM with the similarity channel zeroed (Table 2, "B+RGFM").
 prepared_dir: outputs/prepared
 output_dir: outputs/rgfm
 variant: rgfm

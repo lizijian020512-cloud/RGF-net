@@ -27,4 +27,5 @@ __pycache__/
 *.nrrd
 *.yaml.local
 *.yml.local
-local*.yaml
+local_*.yaml
+*.local.yaml

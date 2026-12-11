@@ -1,6 +1,8 @@
-# Reproduction
+# Pipeline guide
 
-This repository reproduces the manuscript pipeline from structured report preparation through
+**The complete code is coming soon.**
+
+This guide covers the pipeline from structured report preparation through
 localizer fine-tuning, segmentation training, and inference. It requires Linux/POSIX, Python
 3.12, and separately obtained, de-identified local inputs. It does not download or redistribute
 data or weights, and it contains no evaluation or metric code.

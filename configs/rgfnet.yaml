@@ -1,4 +1,4 @@
-# Manuscript §3.4-3.5: full RGF-Net (RGFM + report-derived similarity map).
+# Manuscript §3.5-3.6: full RGF-Net (RGFM + report-derived similarity map).
 prepared_dir: outputs/prepared
 similarity_dir: outputs/similarity
 output_dir: outputs/rgfnet

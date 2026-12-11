@@ -1,0 +1,17 @@
+# Manuscript §3.4 and §3.6: VoxTell fine-tuning on the biopsy cohort only.
+# Set voxtell_weights and text_model to local paths; neither is distributed here.
+prepared_dir: outputs/prepared
+voxtell_weights: path/to/voxtell_weights
+text_model: path/to/text_encoder
+output_dir: outputs/localizer
+
+training_cohort: prostate_mri_us_biopsy
+validation_fraction: 0.1986  # 146 of 735 patients
+
+epochs: 15
+learning_rate: 5.0e-6
+weight_decay: 1.0e-4
+grad_clip: 5.0
+amp_dtype: bfloat16
+num_workers: 4
+seed: 17

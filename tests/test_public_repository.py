@@ -24,6 +24,7 @@ EXPECTED_AUTHORS = (
     ("Arimura", "Hidetaka"),
     ("Takayama", "Yukihisa"),
     ("Lin", "Qijing"),
+    ("Yu", "Jin"),
     ("Kobayashi", "Satoshi"),
     ("Matsumoto", "Takashi"),
     ("Shiota", "Masaki"),

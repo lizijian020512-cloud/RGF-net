@@ -1,4 +1,4 @@
-# Ablation: report prior without RGFM (Table 2, "+Report").
+# Ablation: report prior without RGFM (Table 2, "B+RIA map").
 prepared_dir: outputs/prepared
 similarity_dir: outputs/similarity
 output_dir: outputs/report
